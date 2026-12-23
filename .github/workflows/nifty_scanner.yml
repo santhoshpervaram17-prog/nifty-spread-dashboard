@@ -1,1 +1,88 @@
+name: Nifty 50 Spread & Delta-OI Scanner
 
+on:
+  schedule:
+    # Every 5 minutes, Mon-Fri, 03:45-10:00 UTC (09:15-15:30 IST)
+    - cron: '*/5 3-10 * * 1-5'
+  workflow_dispatch:
+    inputs:
+      demo_mode:
+        description: 'Run in offline --demo mode (no FYERS secrets required)'
+        required: false
+        default: 'false'
+        type: choice
+        options:
+          - 'false'
+          - 'true'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: nifty-spread-scanner
+  cancel-in-progress: false
+
+jobs:
+  scan-and-publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check NSE Market Hours (09:15-15:30 IST)
+        id: market_check
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "run_scan=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          IST_HM=$(TZ='Asia/Kolkata' date +%H%M)
+          if [ "$IST_HM" -ge 915 ] && [ "$IST_HM" -le 1530 ]; then
+            echo "run_scan=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Outside NSE market hours (IST=$IST_HM). Skipping."
+            echo "run_scan=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout repository
+        if: steps.market_check.outputs.run_scan == 'true'
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        if: steps.market_check.outputs.run_scan == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        if: steps.market_check.outputs.run_scan == 'true'
+        run: pip install --quiet fyers-apiv3 pyotp requests
+
+      - name: Run Nifty 50 Option Chain Scanner
+        if: steps.market_check.outputs.run_scan == 'true'
+        env:
+          FYERS_USER_ID: ${{ secrets.FYERS_USER_ID }}
+          FYERS_TOTP_KEY: ${{ secrets.FYERS_TOTP_KEY }}
+          FYERS_PIN: ${{ secrets.FYERS_PIN }}
+          FYERS_CLIENT_ID: ${{ secrets.FYERS_CLIENT_ID }}
+          FYERS_SECRET_KEY: ${{ secrets.FYERS_SECRET_KEY }}
+          FYERS_REDIRECT_URI: ${{ secrets.FYERS_REDIRECT_URI }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          if [ "${{ github.event.inputs.demo_mode }}" = "true" ]; then
+            python3 nifty_spread_scanner.py --demo --json-out data.json
+          else
+            python3 nifty_spread_scanner.py --json-out data.json
+          fi
+
+      - name: Commit & Push updated data.json
+        if: steps.market_check.outputs.run_scan == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data.json
+          if git diff --cached --quiet; then
+            echo "No changes to data.json"
+          else
+            IST_TS=$(TZ='Asia/Kolkata' date '+%Y-%m-%d %H:%M IST')
+            git commit -m "chore: update Nifty 50 spread snapshot ($IST_TS)"
+            git push
+          fi
