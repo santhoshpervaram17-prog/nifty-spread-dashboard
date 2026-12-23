@@ -1,0 +1,353 @@
+{
+  "mode": "DEMO",
+  "updated_ist": "23 Dec 2026, 08:09 IST",
+  "updated_iso": "2026-12-23T08:09:21.169193+05:30",
+  "market_open": false,
+  "lot_size": 65,
+  "expiries": {
+    "weekly": {
+      "label": "WEEKLY",
+      "expiry_date": "Tue 29-Dec-2026",
+      "expiry_iso": "2026-12-29",
+      "dte": 6.0,
+      "lot_size": 65,
+      "spot": 25450.0,
+      "futures": 25486.0,
+      "basis": 36.0,
+      "india_vix": 13.5,
+      "pcr": 1.16,
+      "call_oi": 29187975,
+      "put_oi": 33837109,
+      "max_pain": 25500,
+      "expected_move": {
+        "atm": 25450.0,
+        "atm_iv": 13.5,
+        "straddle": 351.95,
+        "straddle_move": 299.2,
+        "iv_1sd": 440.5,
+        "safe_move": 440.5,
+        "upper_1sd": 25890.5,
+        "lower_1sd": 25009.5
+      },
+      "ce_walls": [
+        {
+          "strike": 26000,
+          "side": "CE",
+          "symbol": "NSE:NIFTY26DEC26000CE",
+          "oi": 3628701,
+          "oich": 1016036,
+          "ltp": 24.91,
+          "delta": 0.12,
+          "iv": 13.3
+        },
+        {
+          "strike": 25800,
+          "side": "CE",
+          "symbol": "NSE:NIFTY26DEC25800CE",
+          "oi": 2657245,
+          "oich": 744028,
+          "ltp": 59.04,
+          "delta": 0.23,
+          "iv": 13.4
+        },
+        {
+          "strike": 25900,
+          "side": "CE",
+          "symbol": "NSE:NIFTY26DEC25900CE",
+          "oi": 2643345,
+          "oich": 740136,
+          "ltp": 39.1,
+          "delta": 0.17,
+          "iv": 13.3
+        },
+        {
+          "strike": 25700,
+          "side": "CE",
+          "symbol": "NSE:NIFTY26DEC25700CE",
+          "oi": 2303906,
+          "oich": 645093,
+          "ltp": 85.95,
+          "delta": 0.31,
+          "iv": 13.4
+        }
+      ],
+      "pe_walls": [
+        {
+          "strike": 25000,
+          "side": "PE",
+          "symbol": "NSE:NIFTY26DEC25000PE",
+          "oi": 4934244,
+          "oich": 1529615,
+          "ltp": 34.99,
+          "delta": 0.15,
+          "iv": 14.1
+        },
+        {
+          "strike": 25100,
+          "side": "PE",
+          "symbol": "NSE:NIFTY26DEC25100PE",
+          "oi": 3100120,
+          "oich": 961037,
+          "ltp": 51.5,
+          "delta": 0.2,
+          "iv": 14.0
+        },
+        {
+          "strike": 25200,
+          "side": "PE",
+          "symbol": "NSE:NIFTY26DEC25200PE",
+          "oi": 2687890,
+          "oich": 833245,
+          "ltp": 73.85,
+          "delta": 0.27,
+          "iv": 13.8
+        },
+        {
+          "strike": 24900,
+          "side": "PE",
+          "symbol": "NSE:NIFTY26DEC24900PE",
+          "oi": 2645928,
+          "oich": 820237,
+          "ltp": 23.16,
+          "delta": 0.1,
+          "iv": 14.3
+        }
+      ],
+      "ce_traps": [
+        {
+          "strike": 25500,
+          "side": "CE",
+          "symbol": "NSE:NIFTY26DEC25500CE",
+          "oi": 1777938,
+          "oich": -106676,
+          "ltp": 164.4,
+          "delta": 0.48,
+          "iv": 13.5
+        }
+      ],
+      "pe_traps": [],
+      "spreads": {
+        "bear_call": {
+          "strategy": "Bear Call Spread",
+          "side": "CE",
+          "short_strike": 25900,
+          "hedge_strike": 26100,
+          "hedge_width": 200,
+          "short_symbol": "NSE:NIFTY26DEC25900CE",
+          "hedge_symbol": "NSE:NIFTY26DEC26100CE",
+          "short_ltp": 39.1,
+          "hedge_ltp": 15.25,
+          "net_credit": 23.85,
+          "credit_ratio_pct": 11.9,
+          "meets_credit_rule": false,
+          "abs_delta": 0.17,
+          "pop_pct": 83.0,
+          "breakeven": 25923.8,
+          "max_profit_rs": 1550.0,
+          "max_loss_rs": 11450.0,
+          "rr_ratio": 7.4,
+          "short_oi": 2643345,
+          "short_oich": 740136,
+          "target_exit_spread": 8.3,
+          "sl_exit_spread": 47.7
+        },
+        "bull_put": {
+          "strategy": "Bull Put Spread",
+          "side": "PE",
+          "short_strike": 25000,
+          "hedge_strike": 24800,
+          "hedge_width": 200,
+          "short_symbol": "NSE:NIFTY26DEC25000PE",
+          "hedge_symbol": "NSE:NIFTY26DEC24800PE",
+          "short_ltp": 34.99,
+          "hedge_ltp": 14.94,
+          "net_credit": 20.05,
+          "credit_ratio_pct": 10.0,
+          "meets_credit_rule": false,
+          "abs_delta": 0.15,
+          "pop_pct": 85.4,
+          "breakeven": 24980.0,
+          "max_profit_rs": 1303.0,
+          "max_loss_rs": 11697.0,
+          "rr_ratio": 9.0,
+          "short_oi": 4934244,
+          "short_oich": 1529615,
+          "target_exit_spread": 7.0,
+          "sl_exit_spread": 40.1
+        }
+      }
+    },
+    "monthly": {
+      "label": "MONTHLY",
+      "expiry_date": "Tue 19-Jan-2027",
+      "expiry_iso": "2027-01-19",
+      "dte": 27.0,
+      "lot_size": 65,
+      "spot": 25450.0,
+      "futures": 25612.0,
+      "basis": 162.0,
+      "india_vix": 14.2,
+      "pcr": 1.16,
+      "call_oi": 48465945,
+      "put_oi": 56092123,
+      "max_pain": 25500,
+      "expected_move": {
+        "atm": 25450.0,
+        "atm_iv": 14.2,
+        "straddle": 788.37,
+        "straddle_move": 670.1,
+        "iv_1sd": 982.9,
+        "safe_move": 982.9,
+        "upper_1sd": 26432.9,
+        "lower_1sd": 24467.1
+      },
+      "ce_walls": [
+        {
+          "strike": 26500,
+          "side": "CE",
+          "symbol": "NSE:NIFTY27JAN26500CE",
+          "oi": 4115290,
+          "oich": 1152281,
+          "ltp": 88.82,
+          "delta": 0.18,
+          "iv": 13.8
+        },
+        {
+          "strike": 26000,
+          "side": "CE",
+          "symbol": "NSE:NIFTY27JAN26000CE",
+          "oi": 3541434,
+          "oich": 991601,
+          "ltp": 213.0,
+          "delta": 0.34,
+          "iv": 14.0
+        },
+        {
+          "strike": 26300,
+          "side": "CE",
+          "symbol": "NSE:NIFTY27JAN26300CE",
+          "oi": 2694264,
+          "oich": 754393,
+          "ltp": 128.94,
+          "delta": 0.23,
+          "iv": 13.9
+        },
+        {
+          "strike": 26400,
+          "side": "CE",
+          "symbol": "NSE:NIFTY27JAN26400CE",
+          "oi": 2679590,
+          "oich": 750285,
+          "ltp": 107.44,
+          "delta": 0.2,
+          "iv": 13.8
+        }
+      ],
+      "pe_walls": [
+        {
+          "strike": 24500,
+          "side": "PE",
+          "symbol": "NSE:NIFTY27JAN24500PE",
+          "oi": 5001901,
+          "oich": 1550589,
+          "ltp": 85.26,
+          "delta": 0.15,
+          "iv": 15.5
+        },
+        {
+          "strike": 25000,
+          "side": "PE",
+          "symbol": "NSE:NIFTY27JAN25000PE",
+          "oi": 3604405,
+          "oich": 1117365,
+          "ltp": 182.14,
+          "delta": 0.28,
+          "iv": 14.8
+        },
+        {
+          "strike": 24600,
+          "side": "PE",
+          "symbol": "NSE:NIFTY27JAN24600PE",
+          "oi": 3143308,
+          "oich": 974425,
+          "ltp": 99.94,
+          "delta": 0.17,
+          "iv": 15.4
+        },
+        {
+          "strike": 24700,
+          "side": "PE",
+          "symbol": "NSE:NIFTY27JAN24700PE",
+          "oi": 3050301,
+          "oich": 945593,
+          "ltp": 116.74,
+          "delta": 0.2,
+          "iv": 15.2
+        }
+      ],
+      "ce_traps": [
+        {
+          "strike": 25500,
+          "side": "CE",
+          "symbol": "NSE:NIFTY27JAN25500CE",
+          "oi": 1254747,
+          "oich": -75284,
+          "ltp": 428.21,
+          "delta": 0.54,
+          "iv": 14.2
+        }
+      ],
+      "pe_traps": [],
+      "spreads": {
+        "bear_call": {
+          "strategy": "Bear Call Spread",
+          "side": "CE",
+          "short_strike": 26300,
+          "hedge_strike": 26600,
+          "hedge_width": 300,
+          "short_symbol": "NSE:NIFTY27JAN26300CE",
+          "hedge_symbol": "NSE:NIFTY27JAN26600CE",
+          "short_ltp": 128.94,
+          "hedge_ltp": 72.83,
+          "net_credit": 56.11,
+          "credit_ratio_pct": 18.7,
+          "meets_credit_rule": false,
+          "abs_delta": 0.23,
+          "pop_pct": 76.6,
+          "breakeven": 26356.1,
+          "max_profit_rs": 3647.0,
+          "max_loss_rs": 15853.0,
+          "rr_ratio": 4.3,
+          "short_oi": 2694264,
+          "short_oich": 754393,
+          "target_exit_spread": 25.2,
+          "sl_exit_spread": 112.2
+        },
+        "bull_put": {
+          "strategy": "Bull Put Spread",
+          "side": "PE",
+          "short_strike": 24650,
+          "hedge_strike": 24350,
+          "hedge_width": 300,
+          "short_symbol": "NSE:NIFTY27JAN24650PE",
+          "hedge_symbol": "NSE:NIFTY27JAN24350PE",
+          "short_ltp": 108.06,
+          "hedge_ltp": 66.76,
+          "net_credit": 41.3,
+          "credit_ratio_pct": 13.8,
+          "meets_credit_rule": false,
+          "abs_delta": 0.18,
+          "pop_pct": 81.7,
+          "breakeven": 24608.7,
+          "max_profit_rs": 2684.0,
+          "max_loss_rs": 16816.0,
+          "rr_ratio": 6.3,
+          "short_oi": 1451438,
+          "short_oich": 449945,
+          "target_exit_spread": 18.6,
+          "sl_exit_spread": 82.6
+        }
+      }
+    }
+  }
+}

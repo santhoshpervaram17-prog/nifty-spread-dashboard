@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nifty 50 Hedged Credit Spread &amp; Delta-OI Dashboard</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    .mono { font-family: 'JetBrains Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen antialiased selection:bg-sky-500/30">
+  <div class="max-w-6xl mx-auto px-3 sm:px-6 py-4 sm:py-6">
+
+    <!-- Header -->
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-slate-800/80">
+      <div>
+        <div class="flex items-center gap-2.5 flex-wrap">
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white">Nifty 50 Credit Spread Desk</h1>
+          <span id="badge-mode" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">PREVIEW</span>
+          <span id="badge-market" class="text-xs font-medium px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">NSE Closed</span>
+        </div>
+        <p id="lbl-updated" class="text-xs text-slate-400 mt-1 mono">Last scan: --</p>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <div class="inline-flex rounded-lg bg-slate-900 p-1 border border-slate-800" role="group" aria-label="Expiry selector">
+          <button type="button" id="tab-weekly" class="px-3 py-1.5 text-xs font-semibold rounded-md bg-sky-500 text-slate-950 transition">Weekly</button>
+          <button type="button" id="tab-monthly" class="px-3 py-1.5 text-xs font-semibold rounded-md text-slate-400 hover:text-white transition">Monthly</button>
+        </div>
+        <button type="button" id="btn-refresh" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">Refresh</button>
+        <button type="button" id="btn-auto" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 transition">Auto 60s: ON</button>
+        <label class="px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700 cursor-pointer transition">
+          Load JSON
+          <input type="file" id="file-json" accept=".json,application/json" class="hidden">
+        </label>
+      </div>
+    </header>
+
+    <!-- Source notice -->
+    <div id="banner-source" class="hidden mt-3 px-3.5 py-2 rounded-lg bg-sky-500/10 border border-sky-500/25 text-xs text-sky-200 flex items-center justify-between gap-2">
+      <span id="banner-source-text">Showing embedded sample snapshot. Deploy on GitHub Pages with data.json for live 5-minute updates.</span>
+      <button type="button" id="btn-dismiss-banner" class="text-sky-300 hover:text-white font-semibold px-1.5">Dismiss</button>
+    </div>
+
+    <!-- KPI Strip -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-4">
+      <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3.5">
+        <div class="text-xs text-slate-400">Nifty 50 Spot</div>
+        <div id="kpi-spot" class="text-xl sm:text-2xl font-bold mono text-white mt-1">--</div>
+        <div id="kpi-futures" class="text-xs text-slate-400 mono mt-1">Fut: --</div>
+      </div>
+      <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3.5">
+        <div class="text-xs text-slate-400">India VIX &amp; PCR</div>
+        <div id="kpi-vix" class="text-xl sm:text-2xl font-bold mono text-white mt-1">--</div>
+        <div id="kpi-pcr" class="text-xs text-slate-400 mono mt-1">PCR: --</div>
+      </div>
+      <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3.5">
+        <div class="text-xs text-slate-400">1SD Expected Move</div>
+        <div id="kpi-em" class="text-xl sm:text-2xl font-bold mono text-sky-400 mt-1">--</div>
+        <div id="kpi-em-range" class="text-xs text-slate-400 mono mt-1">--</div>
+      </div>
+      <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3.5">
+        <div class="text-xs text-slate-400">Expiry &amp; Max Pain</div>
+        <div id="kpi-expiry" class="text-base sm:text-lg font-bold mono text-white mt-1">--</div>
+        <div id="kpi-maxpain" class="text-xs text-slate-400 mono mt-1">Max Pain: --</div>
+      </div>
+    </section>
+
+    <!-- 1SD Price Envelope Gauge -->
+    <section class="mt-4 bg-slate-900/90 border border-slate-800 rounded-xl p-4">
+      <div class="flex items-center justify-between flex-wrap gap-2 mb-3">
+        <h2 class="text-sm font-semibold text-white">1SD Statistical Range vs. Spot &amp; Max Pain</h2>
+        <span id="lbl-straddle" class="text-xs text-slate-400 mono">ATM Straddle: --</span>
+      </div>
+      <div class="relative pt-6 pb-7">
+        <div class="h-3 rounded-full bg-gradient-to-r from-emerald-500/30 via-sky-500/25 to-rose-500/30 border border-slate-700/80 relative">
+          <div id="marker-maxpain" class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-2.5 h-5 rounded-sm bg-amber-400/90 border border-slate-950" style="left: 50%;" title="Max Pain"></div>
+          <div id="marker-spot" class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3.5 h-6 rounded-full bg-white shadow ring-2 ring-sky-400" style="left: 50%;" title="Nifty Spot"></div>
+        </div>
+        <div id="tag-spot" class="absolute top-0 -translate-x-1/2 text-[11px] font-semibold mono text-sky-300 whitespace-nowrap" style="left: 50%;">Spot --</div>
+        <div class="flex justify-between text-xs mono text-slate-400 mt-2">
+          <span id="lbl-lower-1sd" class="text-emerald-400 font-medium">Lower 1SD: --</span>
+          <span id="lbl-maxpain-mid" class="text-amber-300">Max Pain: --</span>
+          <span id="lbl-upper-1sd" class="text-rose-400 font-medium">Upper 1SD: --</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Unwinding / Trap Alert Bar -->
+    <section id="trap-box" class="mt-4 rounded-xl p-3.5 border border-emerald-500/25 bg-emerald-500/10 text-xs text-emerald-200 flex items-center gap-2">
+      <span class="font-semibold uppercase tracking-wide">Trap Check:</span>
+      <span id="trap-text">No near-spot Call or Put OI unwinding detected.</span>
+    </section>
+
+    <!-- Delta-OI Walls -->
+    <section class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+      <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-4">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm font-semibold text-rose-300">Top OTM Call &Delta;OI Walls (Resistance)</h2>
+          <span class="text-[11px] text-slate-400">Bear Call Zones</span>
+        </div>
+        <div id="list-ce-walls" class="space-y-3"></div>
+      </div>
+
+      <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-4">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm font-semibold text-emerald-300">Top OTM Put &Delta;OI Walls (Support)</h2>
+          <span class="text-[11px] text-slate-400">Bull Put Zones</span>
+        </div>
+        <div id="list-pe-walls" class="space-y-3"></div>
+      </div>
+    </section>
+
+    <!-- Suggested Hedged Credit Spreads -->
+    <section class="mt-4">
+      <div class="flex items-center justify-between mb-2.5">
+        <h2 class="text-sm font-semibold text-white">Suggested Hedged Credit Spreads (65 Qty / Lot &middot; Execute BUY Hedge First)</h2>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4" id="spread-grid"></div>
+    </section>
+
+    <!-- Toast -->
+    <div id="toast" class="fixed bottom-4 right-4 px-4 py-2 rounded-lg bg-slate-800 border border-slate-600 text-xs font-medium text-white shadow-lg opacity-0 pointer-events-none transition-opacity duration-200"></div>
+  </div>
+
+  <script>
+    const SAMPLE_DATA = {
+      mode: "DEMO",
+      updated_ist: "23 Dec 2026, 09:35 IST",
+      market_open: true,
+      lot_size: 65,
+      expiries: {
+        weekly: {
+          label: "WEEKLY",
+          expiry_date: "Tue 29-Dec-2026",
+          dte: 6.0,
+          lot_size: 65,
+          spot: 25450.0,
+          futures: 25486.0,
+          basis: 36.0,
+          india_vix: 13.5,
+          pcr: 1.16,
+          max_pain: 25500,
+          expected_move: { atm: 25450, atm_iv: 13.5, straddle: 351.9, straddle_move: 299.1, iv_1sd: 440.6, safe_move: 440.6, upper_1sd: 25890.6, lower_1sd: 25009.4 },
+          ce_walls: [
+            { strike: 26000, side: "CE", oi: 3629000, oich: 1016036, ltp: 24.91, delta: 0.12, iv: 13.3 },
+            { strike: 25800, side: "CE", oi: 2657000, oich: 744028, ltp: 59.04, delta: 0.23, iv: 13.4 },
+            { strike: 25900, side: "CE", oi: 2643000, oich: 740136, ltp: 39.10, delta: 0.17, iv: 13.3 }
+          ],
+          pe_walls: [
+            { strike: 25000, side: "PE", oi: 4934000, oich: 1529615, ltp: 34.99, delta: 0.15, iv: 14.1 },
+            { strike: 25100, side: "PE", oi: 3100000, oich: 961037, ltp: 51.50, delta: 0.20, iv: 14.0 },
+            { strike: 25200, side: "PE", oi: 2688000, oich: 833245, ltp: 73.85, delta: 0.27, iv: 13.8 }
+          ],
+          ce_traps: [{ strike: 25500, side: "CE", oich: -106676 }],
+          pe_traps: [],
+          spreads: {
+            bear_call: {
+              strategy: "Bear Call Spread", side: "CE", short_strike: 25900, hedge_strike: 26100, hedge_width: 200,
+              short_symbol: "NSE:NIFTY26DEC25900CE", hedge_symbol: "NSE:NIFTY26DEC26100CE",
+              short_ltp: 39.10, hedge_ltp: 15.25, net_credit: 23.85, credit_ratio_pct: 11.9, meets_credit_rule: false,
+              abs_delta: 0.17, pop_pct: 83.0, breakeven: 25923.8, max_profit_rs: 1550, max_loss_rs: 11450, rr_ratio: 7.4,
+              short_oich: 740136, target_exit_spread: 8.3, sl_exit_spread: 47.7
+            },
+            bull_put: {
+              strategy: "Bull Put Spread", side: "PE", short_strike: 25000, hedge_strike: 24800, hedge_width: 200,
+              short_symbol: "NSE:NIFTY26DEC25000PE", hedge_symbol: "NSE:NIFTY26DEC24800PE",
+              short_ltp: 34.99, hedge_ltp: 14.94, net_credit: 20.05, credit_ratio_pct: 10.0, meets_credit_rule: false,
+              abs_delta: 0.15, pop_pct: 85.0, breakeven: 24980.0, max_profit_rs: 1303, max_loss_rs: 11697, rr_ratio: 9.0,
+              short_oich: 1529615, target_exit_spread: 7.0, sl_exit_spread: 40.1
+            }
+          }
+        },
+        monthly: {
+          label: "MONTHLY",
+          expiry_date: "Tue 19-Jan-2027",
+          dte: 27.0,
+          lot_size: 65,
+          spot: 25450.0,
+          futures: 25612.0,
+          basis: 162.0,
+          india_vix: 14.2,
+          pcr: 1.16,
+          max_pain: 25500,
+          expected_move: { atm: 25450, atm_iv: 14.2, straddle: 788.4, straddle_move: 670.1, iv_1sd: 983.1, safe_move: 983.1, upper_1sd: 26433.1, lower_1sd: 24466.9 },
+          ce_walls: [
+            { strike: 26500, side: "CE", oi: 4115000, oich: 1152281, ltp: 88.82, delta: 0.18, iv: 13.8 },
+            { strike: 26000, side: "CE", oi: 3541000, oich: 991601, ltp: 213.00, delta: 0.34, iv: 14.0 },
+            { strike: 26300, side: "CE", oi: 2694000, oich: 754393, ltp: 128.94, delta: 0.23, iv: 13.9 }
+          ],
+          pe_walls: [
+            { strike: 24500, side: "PE", oi: 5002000, oich: 1550589, ltp: 85.26, delta: 0.15, iv: 15.5 },
+            { strike: 25000, side: "PE", oi: 3604000, oich: 1117365, ltp: 182.14, delta: 0.28, iv: 14.8 },
+            { strike: 24600, side: "PE", oi: 3143000, oich: 974425, ltp: 99.94, delta: 0.17, iv: 15.4 }
+          ],
+          ce_traps: [{ strike: 25500, side: "CE", oich: -75284 }],
+          pe_traps: [],
+          spreads: {
+            bear_call: {
+              strategy: "Bear Call Spread", side: "CE", short_strike: 26300, hedge_strike: 26600, hedge_width: 300,
+              short_symbol: "NSE:NIFTY27JAN26300CE", hedge_symbol: "NSE:NIFTY27JAN26600CE",
+              short_ltp: 128.94, hedge_ltp: 72.83, net_credit: 56.11, credit_ratio_pct: 18.7, meets_credit_rule: false,
+              abs_delta: 0.23, pop_pct: 77.0, breakeven: 26356.1, max_profit_rs: 3647, max_loss_rs: 15853, rr_ratio: 4.3,
+              short_oich: 754393, target_exit_spread: 25.2, sl_exit_spread: 112.2
+            },
+            bull_put: {
+              strategy: "Bull Put Spread", side: "PE", short_strike: 24650, hedge_strike: 24350, hedge_width: 300,
+              short_symbol: "NSE:NIFTY27JAN24650PE", hedge_symbol: "NSE:NIFTY27JAN24350PE",
+              short_ltp: 108.06, hedge_ltp: 66.76, net_credit: 41.30, credit_ratio_pct: 13.8, meets_credit_rule: false,
+              abs_delta: 0.18, pop_pct: 82.0, breakeven: 24608.7, max_profit_rs: 2684, max_loss_rs: 16816, rr_ratio: 6.3,
+              short_oich: 449945, target_exit_spread: 18.6, sl_exit_spread: 82.6
+            }
+          }
+        }
+      }
+    };
+
+    let currentData = SAMPLE_DATA;
+    let activeTab = "weekly";
+    let autoRefresh = true;
+    let refreshTimer = null;
+
+    const fmtIN = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 });
+    const fmtDec = new Intl.NumberFormat("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.remove("opacity-0");
+      setTimeout(() => t.classList.add("opacity-0"), 2400);
+    }
+
+    function copyText(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast("Trade plan copied")).catch(() => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
+      }
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand("copy"); showToast("Trade plan copied"); } catch (e) { showToast("Copy failed"); }
+      document.body.removeChild(ta);
+    }
+
+    function fmtLakhs(n) {
+      return `${(n / 100000).toFixed(2)}L`;
+    }
+
+    function renderWalls(containerId, walls, colorClass) {
+      const el = document.getElementById(containerId);
+      if (!walls || !walls.length) {
+        el.innerHTML = '<p class="text-xs text-slate-500">No positive intraday &Delta;OI walls found.</p>';
+        return;
+      }
+      const maxOich = Math.max(...walls.map(w => w.oich), 1);
+      el.innerHTML = walls.map(w => {
+        const pct = Math.max(8, Math.round((w.oich / maxOich) * 100));
+        return `
+          <div class="space-y-1">
+            <div class="flex items-center justify-between text-xs mono">
+              <span class="font-semibold text-white">${fmtIN.format(w.strike)} ${w.side}</span>
+              <span class="text-slate-300">&Delta;OI +${fmtIN.format(w.oich)} &middot; OI ${fmtLakhs(w.oi)}</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
+              <div class="h-full rounded-full ${colorClass}" style="width: ${pct}%"></div>
+            </div>
+            <div class="flex items-center justify-between text-[11px] text-slate-400 mono">
+              <span>LTP ₹${w.ltp.toFixed(2)}</span>
+              <span>&Delta; ${w.delta.toFixed(2)} &middot; IV ${w.iv.toFixed(1)}%</span>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderSpreads(spreads) {
+      const grid = document.getElementById("spread-grid");
+      const items = [spreads && spreads.bear_call, spreads && spreads.bull_put].filter(Boolean);
+      if (!items.length) {
+        grid.innerHTML = '<div class="col-span-full bg-slate-900 border border-slate-800 rounded-xl p-4 text-xs text-slate-400">No qualifying hedged spreads found in this snapshot.</div>';
+        return;
+      }
+
+      grid.innerHTML = items.map((sp, idx) => {
+        const isCall = sp.side === "CE";
+        const accent = isCall ? "text-rose-300" : "text-emerald-300";
+        const badge = sp.meets_credit_rule
+          ? '<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">PASS</span>'
+          : '<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">THIN CREDIT</span>';
+
+        return `
+          <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-4 flex flex-col justify-between gap-3">
+            <div>
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="text-sm font-bold ${accent}">${sp.strategy}</h3>
+                ${badge}
+              </div>
+
+              <div class="mt-3 space-y-1.5 text-xs mono bg-slate-950/70 rounded-lg p-3 border border-slate-800/80">
+                <div class="flex justify-between gap-2">
+                  <span class="text-sky-300 font-semibold">1. BUY Hedge</span>
+                  <span class="text-slate-200 truncate">${sp.hedge_symbol} @ ₹${sp.hedge_ltp.toFixed(2)}</span>
+                </div>
+                <div class="flex justify-between gap-2">
+                  <span class="text-amber-300 font-semibold">2. SELL Short</span>
+                  <span class="text-white truncate">${sp.short_symbol} @ ₹${sp.short_ltp.toFixed(2)}</span>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2 mt-3 text-xs">
+                <div class="bg-slate-950/50 rounded-lg p-2.5 border border-slate-800/60">
+                  <div class="text-[11px] text-slate-400">Net Credit / Max Profit</div>
+                  <div class="mono font-semibold text-emerald-400 mt-0.5">${sp.net_credit.toFixed(1)} pts (₹${fmtIN.format(sp.max_profit_rs)})</div>
+                  <div class="text-[11px] text-slate-400 mono">${sp.credit_ratio_pct.toFixed(1)}% of ${sp.hedge_width}pt width</div>
+                </div>
+                <div class="bg-slate-950/50 rounded-lg p-2.5 border border-slate-800/60">
+                  <div class="text-[11px] text-slate-400">Max Risk / Lot</div>
+                  <div class="mono font-semibold text-rose-400 mt-0.5">₹${fmtIN.format(sp.max_loss_rs)}</div>
+                  <div class="text-[11px] text-slate-400 mono">R:R ${sp.rr_ratio}:1 &middot; POP ~${Math.round(sp.pop_pct)}%</div>
+                </div>
+              </div>
+
+              <div class="mt-2.5 flex flex-wrap justify-between gap-2 text-[11px] mono text-slate-300">
+                <span>BE: <strong class="text-white">${fmtIN.format(Math.round(sp.breakeven))}</strong></span>
+                <span>Target: <strong class="text-emerald-300">&le; ${sp.target_exit_spread} pts</strong></span>
+                <span>2x SL: <strong class="text-rose-300">&ge; ${sp.sl_exit_spread} pts</strong></span>
+              </div>
+            </div>
+
+            <button type="button" data-copy-idx="${idx}" class="btn-copy-spread w-full py-2 text-xs font-semibold rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+              Copy Order Plan
+            </button>
+          </div>
+        `;
+      }).join("");
+
+      grid.querySelectorAll(".btn-copy-spread").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const sp = items[Number(btn.dataset.copyIdx)];
+          const plan = `${sp.strategy} (${activeTab.toUpperCase()})\n1. BUY ${sp.hedge_symbol} @ ${sp.hedge_ltp}\n2. SELL ${sp.short_symbol} @ ${sp.short_ltp}\nNet Credit: ${sp.net_credit} pts | Profit Exit <= ${sp.target_exit_spread} | 2x SL >= ${sp.sl_exit_spread} | BE: ${sp.breakeven}`;
+          copyText(plan);
+        });
+      });
+    }
+
+    function render() {
+      const exp = currentData.expiries[activeTab] || currentData.expiries.weekly || currentData.expiries.monthly;
+      if (!exp) return;
+
+      const modeBadge = document.getElementById("badge-mode");
+      const isLive = currentData.mode === "LIVE";
+      modeBadge.textContent = isLive ? "LIVE FYERS" : "DEMO SNAPSHOT";
+      modeBadge.className = isLive
+        ? "text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"
+        : "text-xs font-semibold px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30";
+
+      const mktBadge = document.getElementById("badge-market");
+      mktBadge.textContent = currentData.market_open ? "NSE Open" : "NSE Closed";
+      mktBadge.className = currentData.market_open
+        ? "text-xs font-medium px-2.5 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30"
+        : "text-xs font-medium px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-slate-700";
+
+      document.getElementById("lbl-updated").textContent = `Last scan: ${currentData.updated_ist}`;
+      document.getElementById("kpi-spot").textContent = fmtDec.format(exp.spot);
+      document.getElementById("kpi-futures").textContent = `Fut: ${fmtDec.format(exp.futures)} (${exp.basis >= 0 ? "+" : ""}${exp.basis.toFixed(1)})`;
+      document.getElementById("kpi-vix").textContent = `${exp.india_vix.toFixed(2)}%`;
+      document.getElementById("kpi-pcr").textContent = `PCR: ${exp.pcr.toFixed(2)}`;
+
+      const em = exp.expected_move;
+      document.getElementById("kpi-em").textContent = `±${Math.round(em.safe_move)} pts`;
+      document.getElementById("kpi-em-range").textContent = `${fmtIN.format(Math.round(em.lower_1sd))} – ${fmtIN.format(Math.round(em.upper_1sd))}`;
+      document.getElementById("kpi-expiry").textContent = `${exp.expiry_date} (${exp.dte}d)`;
+      document.getElementById("kpi-maxpain").textContent = `Max Pain: ${fmtIN.format(exp.max_pain)}`;
+
+      document.getElementById("lbl-straddle").textContent = `ATM ${fmtIN.format(em.atm)} Straddle: ${em.straddle.toFixed(1)} pts (0.85x = ±${Math.round(em.straddle_move)})`;
+      document.getElementById("lbl-lower-1sd").textContent = `Lower 1SD: ${fmtIN.format(Math.round(em.lower_1sd))}`;
+      document.getElementById("lbl-upper-1sd").textContent = `Upper 1SD: ${fmtIN.format(Math.round(em.upper_1sd))}`;
+      document.getElementById("lbl-maxpain-mid").textContent = `Max Pain: ${fmtIN.format(exp.max_pain)}`;
+
+      const span = Math.max(1, em.upper_1sd - em.lower_1sd);
+      const clampPct = v => Math.max(4, Math.min(96, ((v - em.lower_1sd) / span) * 100));
+      const spotPct = clampPct(exp.spot);
+      const mpPct = clampPct(exp.max_pain);
+
+      document.getElementById("marker-spot").style.left = `${spotPct}%`;
+      document.getElementById("tag-spot").style.left = `${spotPct}%`;
+      document.getElementById("tag-spot").textContent = `Spot ${fmtIN.format(Math.round(exp.spot))}`;
+      document.getElementById("marker-maxpain").style.left = `${mpPct}%`;
+
+      const trapBox = document.getElementById("trap-box");
+      const trapText = document.getElementById("trap-text");
+      const traps = [...(exp.ce_traps || []), ...(exp.pe_traps || [])];
+      if (traps.length) {
+        trapBox.className = "mt-4 rounded-xl p-3.5 border border-rose-500/40 bg-rose-500/15 text-xs text-rose-200 flex items-center gap-2 flex-wrap";
+        trapText.textContent = "Unwinding / Gamma-Squeeze Alert at " + traps.map(t => `${fmtIN.format(t.strike)} ${t.side} (${fmtIN.format(t.oich)})`).join(", ");
+      } else {
+        trapBox.className = "mt-4 rounded-xl p-3.5 border border-emerald-500/25 bg-emerald-500/10 text-xs text-emerald-200 flex items-center gap-2";
+        trapText.textContent = "No near-spot Call or Put OI unwinding traps detected.";
+      }
+
+      renderWalls("list-ce-walls", exp.ce_walls, "bg-gradient-to-r from-rose-600 to-rose-400");
+      renderWalls("list-pe-walls", exp.pe_walls, "bg-gradient-to-r from-emerald-600 to-emerald-400");
+      renderSpreads(exp.spreads);
+
+      // Update active tab styling
+      const btnW = document.getElementById("tab-weekly");
+      const btnM = document.getElementById("tab-monthly");
+      btnW.className = activeTab === "weekly"
+        ? "px-3 py-1.5 text-xs font-semibold rounded-md bg-sky-500 text-slate-950 transition"
+        : "px-3 py-1.5 text-xs font-semibold rounded-md text-slate-400 hover:text-white transition";
+      btnM.className = activeTab === "monthly"
+        ? "px-3 py-1.5 text-xs font-semibold rounded-md bg-sky-500 text-slate-950 transition"
+        : "px-3 py-1.5 text-xs font-semibold rounded-md text-slate-400 hover:text-white transition";
+    }
+
+    async function fetchLiveJson(manual = false) {
+      if (window.location.protocol !== "https:" && window.location.protocol !== "http:") {
+        document.getElementById("banner-source").classList.remove("hidden");
+        render();
+        return;
+      }
+      try {
+        const res = await fetch(`./data.json?t=${Date.now()}`, { cache: "no-store" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = await res.json();
+        if (json && json.expiries) {
+          currentData = json;
+          document.getElementById("banner-source").classList.add("hidden");
+          render();
+          if (manual) showToast("Refreshed from data.json");
+          return;
+        }
+      } catch (err) {
+        document.getElementById("banner-source").classList.remove("hidden");
+        if (manual) showToast("data.json not found — using preview");
+      }
+      render();
+    }
+
+    function syncAutoRefresh() {
+      if (refreshTimer) {
+        clearInterval(refreshTimer);
+        refreshTimer = null;
+      }
+      const btn = document.getElementById("btn-auto");
+      if (autoRefresh) {
+        btn.textContent = "Auto 60s: ON";
+        btn.className = "px-3 py-1.5 text-xs font-medium rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 transition";
+        refreshTimer = setInterval(() => fetchLiveJson(false), 60000);
+      } else {
+        btn.textContent = "Auto 60s: OFF";
+        btn.className = "px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-800 text-slate-400 border border-slate-700 transition";
+      }
+    }
+
+    document.getElementById("tab-weekly").addEventListener("click", () => { activeTab = "weekly"; render(); });
+    document.getElementById("tab-monthly").addEventListener("click", () => { activeTab = "monthly"; render(); });
+    document.getElementById("btn-refresh").addEventListener("click", () => fetchLiveJson(true));
+    document.getElementById("btn-auto").addEventListener("click", () => { autoRefresh = !autoRefresh; syncAutoRefresh(); });
+    document.getElementById("btn-dismiss-banner").addEventListener("click", () => {
+      document.getElementById("banner-source").classList.add("hidden");
+    });
+    document.getElementById("file-json").addEventListener("change", (ev) => {
+      const file = ev.target.files && ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result));
+          if (!parsed.expiries) throw new Error("Invalid schema");
+          currentData = parsed;
+          document.getElementById("banner-source").classList.add("hidden");
+          render();
+          showToast(`Loaded ${file.name}`);
+        } catch (e) {
+          showToast("Invalid data.json file");
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    render();
+    fetchLiveJson(false);
+    syncAutoRefresh();
+  </script>
+</body>
+</html>
